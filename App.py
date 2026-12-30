@@ -5,7 +5,6 @@ import re
 
 st.set_page_config(page_title="Shajal's Scientific Calculator", page_icon="🧮", layout="centered")
 
-# Session State সেটআপ
 if "expr" not in st.session_state:
     st.session_state.expr = ""
 if "top_expr" not in st.session_state:
@@ -21,19 +20,27 @@ if "angle_mode" not in st.session_state:
 if "last_history" not in st.session_state:
     st.session_state.last_history = ""
 
-# ছবির মতো ক্লাসিক সায়েন্টিফিক ক্যালকুলেটর CSS
+# বাটন পূর্ণ চওড়া ও গায়ে গায়ে রাখার CSS
 st.markdown("""
 <style>
 .block-container {
-    max-width: 430px !important;
+    max-width: 420px !important;
     padding-top: 1.5rem !important;
+}
+[data-testid="stHorizontalBlock"] {
+    gap: 5px !important;
+    margin-bottom: -10px !important;
+}
+[data-testid="column"] {
+    min-width: 0px !important;
+    flex: 1 1 0px !important;
 }
 .calc-frame {
     border: 2px solid #333333;
     background-color: #ffffff;
     padding: 8px;
     border-radius: 4px;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
 }
 .top-line {
     text-align: right;
@@ -47,7 +54,7 @@ st.markdown("""
     background-color: #36648b;
     color: #ffffff;
     text-align: right;
-    font-size: 30px;
+    font-size: 32px;
     font-weight: bold;
     padding: 6px 10px;
     font-family: Arial, sans-serif;
@@ -55,10 +62,11 @@ st.markdown("""
     overflow-x: auto;
 }
 div.stButton > button {
-    width: 100%;
+    width: 100% !important;
+    min-width: 100% !important;
     border-radius: 4px !important;
-    height: 38px;
-    font-size: 14px !important;
+    height: 42px !important;
+    font-size: 15px !important;
     font-weight: bold !important;
     border: 1px solid #9db2ce !important;
     background-color: #e6eef8 !important;
@@ -78,10 +86,10 @@ div.stButton > button[kind="primary"]:hover {
 }
 .bottom-hist {
     text-align: right;
-    font-size: 13px;
+    font-size: 14px;
     color: #888888;
-    min-height: 18px;
-    margin-top: 4px;
+    min-height: 20px;
+    margin-top: 14px;
     font-family: Arial, sans-serif;
 }
 </style>
@@ -209,7 +217,7 @@ def press_btn(label):
         st.session_state.expr += label
         st.session_state.display_val = st.session_state.expr
 
-# উপরের ডিসপ্লে (সাদা লাইন + নীল স্ক্রিন)
+# উপরের ডিসপ্লে
 st.markdown(f"""
 <div class="calc-frame">
     <div class="top-line">{st.session_state.top_expr}</div>
@@ -217,13 +225,13 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# প্রথম সারি: sin, cos, tan এবং Deg/Rad রেডিও বাটন
+# প্রথম সারি: sin, cos, tan এবং Deg/Rad
 r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1, 1, 1, 2])
-if r1_c1.button("sin", key="r1_0"):
+if r1_c1.button("sin", key="r1_0", use_container_width=True):
     press_btn("sin"); st.rerun()
-if r1_c2.button("cos", key="r1_1"):
+if r1_c2.button("cos", key="r1_1", use_container_width=True):
     press_btn("cos"); st.rerun()
-if r1_c3.button("tan", key="r1_2"):
+if r1_c3.button("tan", key="r1_2", use_container_width=True):
     press_btn("tan"); st.rerun()
 with r1_c4:
     mode_choice = st.radio("Angle", ["Deg", "Rad"], horizontal=True, label_visibility="collapsed",
@@ -232,7 +240,7 @@ with r1_c4:
         st.session_state.angle_mode = mode_choice
         st.rerun()
 
-# বাকি ৯টি সারি (ছবির মতো ৫ কলামের বাটন গ্রিড)
+# বাকি ৯টি সারি
 grid = [
     ["sin⁻¹", "cos⁻¹", "tan⁻¹", "π", "e"],
     ["xʸ", "x³", "x²", "eˣ", "10ˣ"],
@@ -251,9 +259,10 @@ for r_i, row in enumerate(grid):
     cols = st.columns(5)
     for c_i, label in enumerate(row):
         b_type = "primary" if label in darker_buttons else "secondary"
-        if cols[c_i].button(label, key=f"g_{r_i}_{c_i}", type=b_type):
+        if cols[c_i].button(label, key=f"g_{r_i}_{c_i}", type=b_type, use_container_width=True):
             press_btn(label)
             st.rerun()
 
-# একদম নিচে ধূসর রঙের হিসাবের লাইন
+# নিচের ধূসর হিসাবের লাইন
 st.markdown(f'<div class="bottom-hist">{st.session_state.last_history}</div>', unsafe_allow_html=True)
+

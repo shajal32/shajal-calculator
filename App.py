@@ -323,5 +323,4 @@ for r_i, row in enumerate(grid):
             press_btn(label)
             st.rerun()
 
-# নিচের হিসাবের লাইন
 st.markdown(f'<div class="bottom-hist">{st.session_state.last_history}</div>', unsafe_allow_html=True)

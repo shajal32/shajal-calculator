@@ -266,7 +266,7 @@ def press_btn(label):
         st.session_state.expr += label
         st.session_state.display_val = st.session_state.expr
 
-st.markdown('<div class="calc-title">🧮 Shajal Web's Scientific Calculator</div>', unsafe_allow_html=True)
+st.markdown('<div class="calc-title">🧮 Shajal Scientific Calculator</div>', unsafe_allow_html=True)
 
 # উপরের 3D বেভেল ও গ্রিড প্যাটার্ন সাদা ডিসপ্লে
 mem_flag = " | M" if st.session_state.memory != 0 else ""

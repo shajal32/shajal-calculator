@@ -1,3 +1,4 @@
+Shajal Web's Scientific Calculator - 3D
 import streamlit as st
 import math
 import random
@@ -266,7 +267,6 @@ def press_btn(label):
         st.session_state.expr += label
         st.session_state.display_val = st.session_state.expr
 
-# শিরোনাম
 st.markdown('<div class="calc-title">🧮 Shajal Web's Scientific Calculator</div>', unsafe_allow_html=True)
 
 # উপরের 3D বেভেল ও গ্রিড প্যাটার্ন সাদা ডিসপ্লে
@@ -323,4 +323,6 @@ for r_i, row in enumerate(grid):
             press_btn(label)
             st.rerun()
 
+# নিচের হিসাবের লাইন
 st.markdown(f'<div class="bottom-hist">{st.session_state.last_history}</div>', unsafe_allow_html=True)
+

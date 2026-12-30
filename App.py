@@ -322,6 +322,5 @@ for r_i, row in enumerate(grid):
         if cols[c_i].button(label, key=f"g_{r_i}_{c_i}", type=b_type, use_container_width=True):
             press_btn(label)
             st.rerun()
-
 st.markdown(f'<div class="bottom-hist">{st.session_state.last_history}</div>', unsafe_allow_html=True)
 

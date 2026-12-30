@@ -1,4 +1,3 @@
-Shajal Web's Scientific Calculator - 3D
 import streamlit as st
 import math
 import random

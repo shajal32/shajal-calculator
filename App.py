@@ -1,122 +1,259 @@
 import streamlit as st
 import math
+import random
+import re
 
-# পেজের টাইটেল, আইকন ও লেআউট সেটআপ
-st.set_page_config(page_title="Shajal's Pro Calculator", page_icon="🧮", layout="centered")
+st.set_page_config(page_title="Shajal's Scientific Calculator", page_icon="🧮", layout="centered")
 
-# কাস্টম CSS দিয়ে সুন্দর রঙ ও বাটন ডিজাইন
+# Session State সেটআপ
+if "expr" not in st.session_state:
+    st.session_state.expr = ""
+if "top_expr" not in st.session_state:
+    st.session_state.top_expr = ""
+if "display_val" not in st.session_state:
+    st.session_state.display_val = "0"
+if "ans" not in st.session_state:
+    st.session_state.ans = "0"
+if "memory" not in st.session_state:
+    st.session_state.memory = 0.0
+if "angle_mode" not in st.session_state:
+    st.session_state.angle_mode = "Deg"
+if "last_history" not in st.session_state:
+    st.session_state.last_history = ""
+
+# ছবির মতো ক্লাসিক সায়েন্টিফিক ক্যালকুলেটর CSS
 st.markdown("""
-    <style>
-    .main-title {
-        text-align: center;
-        color: #1E88E5;
-        font-size: 36px;
-        font-weight: bold;
-        margin-bottom: 5px;
-    }
-    .sub-title {
-        text-align: center;
-        color: #666;
-        font-size: 16px;
-        margin-bottom: 25px;
-    }
-    div.stButton > button {
-        width: 100%;
-        border-radius: 10px;
-        height: 48px;
-        font-weight: bold;
-        font-size: 16px;
-        border: 1px solid #1E88E5;
-    }
-    </style>
+<style>
+.block-container {
+    max-width: 430px !important;
+    padding-top: 1.5rem !important;
+}
+.calc-frame {
+    border: 2px solid #333333;
+    background-color: #ffffff;
+    padding: 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+.top-line {
+    text-align: right;
+    font-size: 16px;
+    color: #000000;
+    min-height: 22px;
+    font-family: Arial, sans-serif;
+    padding-right: 4px;
+}
+.blue-screen {
+    background-color: #36648b;
+    color: #ffffff;
+    text-align: right;
+    font-size: 30px;
+    font-weight: bold;
+    padding: 6px 10px;
+    font-family: Arial, sans-serif;
+    border: 1px solid #274c6b;
+    overflow-x: auto;
+}
+div.stButton > button {
+    width: 100%;
+    border-radius: 4px !important;
+    height: 38px;
+    font-size: 14px !important;
+    font-weight: bold !important;
+    border: 1px solid #9db2ce !important;
+    background-color: #e6eef8 !important;
+    color: #000000 !important;
+    padding: 0px !important;
+}
+div.stButton > button:hover {
+    background-color: #d0dff2 !important;
+}
+div.stButton > button[kind="primary"] {
+    background-color: #aec2db !important;
+    border: 1px solid #7f99ba !important;
+    color: #000000 !important;
+}
+div.stButton > button[kind="primary"]:hover {
+    background-color: #9bb3d1 !important;
+}
+.bottom-hist {
+    text-align: right;
+    font-size: 13px;
+    color: #888888;
+    min-height: 18px;
+    margin-top: 4px;
+    font-family: Arial, sans-serif;
+}
+</style>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="main-title">🧮 Shajal\'s Pro Calculator</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-title">Modern Scientific Web Calculator</div>', unsafe_allow_html=True)
+def evaluate_expr(expression, mode, last_ans):
+    try:
+        s = expression.replace("×", "*").replace("÷", "/").replace("^", "**")
+        s = s.replace("π", f"({math.pi})").replace("Ans", f"({last_ans})")
+        s = re.sub(r'\be\b', f"({math.e})", s)
+        s = re.sub(r'(\d+(\.\d+)?)%', r'(\1/100)', s)
+        s = re.sub(r'(\d+)!', r'math.factorial(\1)', s)
 
-# হিসাবের হিস্ট্রি জমা রাখার ব্যবস্থা
-if "history" not in st.session_state:
-    st.session_state.history = []
+        def sin_fn(x): return math.sin(math.radians(x)) if mode == "Deg" else math.sin(x)
+        def cos_fn(x): return math.cos(math.radians(x)) if mode == "Deg" else math.cos(x)
+        def tan_fn(x): return math.tan(math.radians(x)) if mode == "Deg" else math.tan(x)
+        def asin_fn(x): return math.degrees(math.asin(x)) if mode == "Deg" else math.asin(x)
+        def acos_fn(x): return math.degrees(math.acos(x)) if mode == "Deg" else math.acos(x)
+        def atan_fn(x): return math.degrees(math.atan(x)) if mode == "Deg" else math.atan(x)
+        def cbrt_fn(x): return math.copysign(abs(x) ** (1/3), x)
 
-# সাইডবারে হিস্ট্রি দেখানো
-with st.sidebar:
-    st.header("📜 Calculation History")
-    if st.session_state.history:
-        for item in reversed(st.session_state.history):
-            st.info(item)
-        if st.button("Clear History"):
-            st.session_state.history = []
+        env = {
+            "__builtins__": None,
+            "sin": sin_fn, "cos": cos_fn, "tan": tan_fn,
+            "asin": asin_fn, "acos": acos_fn, "atan": atan_fn,
+            "ln": math.log, "log": math.log10,
+            "sqrt": math.sqrt, "cbrt": cbrt_fn, "math": math
+        }
+        res = eval(s, env)
+        if isinstance(res, float) and res.is_integer():
+            return str(int(res))
+        return str(round(res, 10)) if isinstance(res, float) else str(res)
+    except Exception:
+        return "Error"
+
+def press_btn(label):
+    if label == "AC":
+        st.session_state.expr = ""
+        st.session_state.top_expr = ""
+        st.session_state.display_val = "0"
+    elif label == "Back":
+        st.session_state.expr = st.session_state.expr[:-1]
+        st.session_state.display_val = st.session_state.expr if st.session_state.expr else "0"
+    elif label == "=":
+        if st.session_state.expr:
+            res = evaluate_expr(st.session_state.expr, st.session_state.angle_mode, st.session_state.ans)
+            st.session_state.top_expr = f"{st.session_state.expr} ="
+            st.session_state.display_val = res
+            if res != "Error":
+                st.session_state.ans = res
+                st.session_state.last_history = f"{st.session_state.expr} = {res}"
+                st.session_state.expr = res
+            else:
+                st.session_state.expr = ""
+    elif label in ["sin", "cos", "tan", "ln", "log"]:
+        st.session_state.expr += f"{label}("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "sin⁻¹":
+        st.session_state.expr += "asin("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "cos⁻¹":
+        st.session_state.expr += "acos("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "tan⁻¹":
+        st.session_state.expr += "atan("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "√x":
+        st.session_state.expr += "sqrt("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "³√x":
+        st.session_state.expr += "cbrt("
+        st.session_state.display_val = st.session_state.expr
+    elif label == "ʸ√x":
+        st.session_state.expr += "**(1/"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "xʸ":
+        st.session_state.expr += "^"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "x²":
+        st.session_state.expr += "^2"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "x³":
+        st.session_state.expr += "^3"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "eˣ":
+        st.session_state.expr += "e^"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "10ˣ":
+        st.session_state.expr += "10^"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "1/x":
+        st.session_state.expr += "1÷"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "n!":
+        st.session_state.expr += "!"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "EXP":
+        st.session_state.expr += "e+"
+        st.session_state.display_val = st.session_state.expr
+    elif label == "RND":
+        rnd_val = str(round(random.random(), 6))
+        st.session_state.expr += rnd_val
+        st.session_state.display_val = st.session_state.expr
+    elif label == "±":
+        if st.session_state.expr.startswith("-"):
+            st.session_state.expr = st.session_state.expr[1:]
+        elif st.session_state.expr:
+            st.session_state.expr = "-" + st.session_state.expr
+        st.session_state.display_val = st.session_state.expr if st.session_state.expr else "0"
+    elif label == "M+":
+        try:
+            st.session_state.memory += float(st.session_state.display_val)
+        except Exception:
+            pass
+    elif label == "M-":
+        try:
+            st.session_state.memory -= float(st.session_state.display_val)
+        except Exception:
+            pass
+    elif label == "MR":
+        mem_str = str(int(st.session_state.memory)) if st.session_state.memory.is_integer() else str(st.session_state.memory)
+        st.session_state.expr += mem_str
+        st.session_state.display_val = st.session_state.expr
+    else:
+        st.session_state.expr += label
+        st.session_state.display_val = st.session_state.expr
+
+# উপরের ডিসপ্লে (সাদা লাইন + নীল স্ক্রিন)
+st.markdown(f"""
+<div class="calc-frame">
+    <div class="top-line">{st.session_state.top_expr}</div>
+    <div class="blue-screen">{st.session_state.display_val}</div>
+</div>
+""", unsafe_allow_html=True)
+
+# প্রথম সারি: sin, cos, tan এবং Deg/Rad রেডিও বাটন
+r1_c1, r1_c2, r1_c3, r1_c4 = st.columns([1, 1, 1, 2])
+if r1_c1.button("sin", key="r1_0"):
+    press_btn("sin"); st.rerun()
+if r1_c2.button("cos", key="r1_1"):
+    press_btn("cos"); st.rerun()
+if r1_c3.button("tan", key="r1_2"):
+    press_btn("tan"); st.rerun()
+with r1_c4:
+    mode_choice = st.radio("Angle", ["Deg", "Rad"], horizontal=True, label_visibility="collapsed",
+                           index=0 if st.session_state.angle_mode == "Deg" else 1)
+    if mode_choice != st.session_state.angle_mode:
+        st.session_state.angle_mode = mode_choice
+        st.rerun()
+
+# বাকি ৯টি সারি (ছবির মতো ৫ কলামের বাটন গ্রিড)
+grid = [
+    ["sin⁻¹", "cos⁻¹", "tan⁻¹", "π", "e"],
+    ["xʸ", "x³", "x²", "eˣ", "10ˣ"],
+    ["ʸ√x", "³√x", "√x", "ln", "log"],
+    ["(", ")", "1/x", "%", "n!"],
+    ["7", "8", "9", "+", "Back"],
+    ["4", "5", "6", "-", "Ans"],
+    ["1", "2", "3", "×", "M+"],
+    ["0", ".", "EXP", "÷", "M-"],
+    ["±", "RND", "AC", "=", "MR"]
+]
+
+darker_buttons = {"7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "AC", "="}
+
+for r_i, row in enumerate(grid):
+    cols = st.columns(5)
+    for c_i, label in enumerate(row):
+        b_type = "primary" if label in darker_buttons else "secondary"
+        if cols[c_i].button(label, key=f"g_{r_i}_{c_i}", type=b_type):
+            press_btn(label)
             st.rerun()
-    else:
-        st.write("No calculations yet.")
 
-# দুটি কলামে ইনপুট বক্স
-col1, col2 = st.columns(2)
-with col1:
-    num1 = st.number_input("First Number (X)", value=0.0, format="%.4f")
-with col2:
-    num2 = st.number_input("Second Number (Y)", value=0.0, format="%.4f")
-
-st.write("### Select Operation:")
-
-# বাটন গ্রিড (সারি ১)
-b1, b2, b3, b4 = st.columns(4)
-res = None
-expr = ""
-
-if b1.button("➕ Add"):
-    res = num1 + num2
-    expr = f"{num1} + {num2} = {res}"
-if b2.button("➖ Sub"):
-    res = num1 - num2
-    expr = f"{num1} - {num2} = {res}"
-if b3.button("✖️ Mul"):
-    res = num1 * num2
-    expr = f"{num1} × {num2} = {res}"
-if b4.button("➗ Div"):
-    if num2 != 0:
-        res = num1 / num2
-        expr = f"{num1} ÷ {num2} = {res}"
-    else:
-        st.error("❌ Cannot divide by zero!")
-
-# বাটন গ্রিড (সারি ২ - সায়েন্টিফিক)
-b5, b6, b7, b8 = st.columns(4)
-if b5.button("📊 %"):
-    res = (num1 * num2) / 100
-    expr = f"{num1}% of {num2} = {res}"
-if b6.button("⚡ X^Y"):
-    res = num1 ** num2
-    expr = f"{num1} ^ {num2} = {res}"
-if b7.button("🔲 X²"):
-    res = num1 ** 2
-    expr = f"{num1}² = {res}"
-if b8.button("√X"):
-    if num1 >= 0:
-        res = math.sqrt(num1)
-        expr = f"√{num1} = {res}"
-    else:
-        st.error("❌ Negative number!")
-
-# বাটন গ্রিড (সারি ৩ - ত্রিকোণমিতি ও লগ)
-b9, b10, b11, b12 = st.columns(4)
-if b9.button("sin(X)"):
-    res = math.sin(math.radians(num1))
-    expr = f"sin({num1}°) = {res:.4f}"
-if b10.button("cos(X)"):
-    res = math.cos(math.radians(num1))
-    expr = f"cos({num1}°) = {res:.4f}"
-if b11.button("tan(X)"):
-    res = math.tan(math.radians(num1))
-    expr = f"tan({num1}°) = {res:.4f}"
-if b12.button("log10(X)"):
-    if num1 > 0:
-        res = math.log10(num1)
-        expr = f"log10({num1}) = {res:.4f}"
-    else:
-        st.error("❌ Number must be > 0!")
-
-# ফলাফল দেখানো ও হিস্ট্রিতে যোগ করা
-if res is not None:
-    st.success(f"### ✅ Result: {res}")
-    st.session_state.history.append(expr)
+# একদম নিচে ধূসর রঙের হিসাবের লাইন
+st.markdown(f'<div class="bottom-hist">{st.session_state.last_history}</div>', unsafe_allow_html=True)
